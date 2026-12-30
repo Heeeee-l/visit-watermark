@@ -260,8 +260,16 @@
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
-const FF = '"VisitSans","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
-const NF = '"VisitDigits","VisitSans","SF Pro Text","SF Pro Display",-apple-system,"Helvetica Neue",sans-serif';
+/* 苹果设备自带苹方与 SF Pro，直接使用系统字体，打开页面即可成图，无需下载字体包。
+   Android 等没有这两款字体的设备使用仓库中的同款字体，保证与苹果端的字宽一致。 */
+const IS_APPLE = /iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent || '') ||
+  (/Mac/i.test(navigator.platform || '') && navigator.maxTouchPoints > 1);
+const FF = IS_APPLE
+  ? '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif'
+  : '"VisitSans","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
+const NF = IS_APPLE
+  ? '"SF Pro Text","SF Pro Display",-apple-system,"Helvetica Neue",sans-serif'
+  : '"VisitDigits","VisitSans","SF Pro Text","SF Pro Display",-apple-system,"Helvetica Neue",sans-serif';
 const FONT_ERROR_MSG = '字体还没加载好，请检查网络后刷新重试';
 const BASE_W = 1280;
 const WEEKDAYS = ["星期日","星期一","星期二","星期三","星期四","星期五","星期六"];
@@ -357,6 +365,7 @@ function fontSamples(f){
 }
 
 function bundledFontFailed(){
+  if (IS_APPLE) return false;
   if (!document.fonts) return false;
   return Array.from(document.fonts).some(face =>
     /VisitSans|VisitDigits/.test(face.family) && face.status === 'error'
@@ -364,6 +373,7 @@ function bundledFontFailed(){
 }
 
 function fontsReadyFor(f){
+  if (IS_APPLE) return true;
   if (!document.fonts || !document.fonts.check) return true;
   if (bundledFontFailed()) return false;
   const s = fontSamples(f);
@@ -375,6 +385,7 @@ function fontsReadyFor(f){
 }
 
 async function ensureBundledFonts(f){
+  if (IS_APPLE) return true;
   if (!document.fonts || !document.fonts.load) return true;
   const s = fontSamples(f);
   try{
@@ -1064,8 +1075,8 @@ bindFields();
 bindDrag();
 bindKeys();
 bindChips();
-ensureBundledFonts();   // 打开页面就预热常用字包，选图后不用再等字体
-if (document.fonts && document.fonts.addEventListener){
+if (!IS_APPLE) ensureBundledFonts();   // 非苹果设备预热常用字包；苹果端零字体下载
+if (!IS_APPLE && document.fonts && document.fonts.addEventListener){
   document.fonts.addEventListener('loadingdone', () => { if (state.img) render(); });
 }
 
